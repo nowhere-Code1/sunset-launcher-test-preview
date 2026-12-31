@@ -1,5 +1,6 @@
 package org.levimc.launcher.ui.activities;
 
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -71,6 +72,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.util.TypedValue;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.animation.DecelerateInterpolator;
 
 import static org.levimc.launcher.core.minecraft.MinecraftProcessRestarterKt.ACTION_MAIN_ACTIVITY_FIRST_DRAWN;
 import static org.levimc.launcher.core.minecraft.MinecraftProcessRestarterKt.EXTRA_CLOSE_RESTART_ACTIVITY_ON_FIRST_DRAW;
@@ -99,6 +101,7 @@ public class MainActivity extends BaseActivity {
     private OnBackPressedCallback onBackPressedCallback;
     private boolean launcherInitialized;
     private boolean postEulaFlowRunning;
+    private boolean homeEntrancePlayed;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -296,6 +299,7 @@ public class MainActivity extends BaseActivity {
         // The whole card opens the mods page; while mods are listed, the list itself is the touch target.
         binding.manageModsButton.setOnClickListener(v -> openModsFullscreen());
         binding.modCard.setOnClickListener(v -> openModsFullscreen());
+        DynamicAnim.applyPressScale(binding.modCard);
         modsListContainer.setOnClickListener(v -> openModsFullscreen());
         UiKit.tintSoftAccent(binding.loaderChip, 8);
 
@@ -415,15 +419,55 @@ public class MainActivity extends BaseActivity {
     private void initListeners() {
         setLaunchEnabled(false);
         binding.launchButton.setOnClickListener(v -> launchGame());
+        DynamicAnim.applyPressScale(binding.launchButton);
         binding.homeLaunchMenuButton.setOnClickListener(this::showLaunchMenu);
+        DynamicAnim.applyPressScale(binding.homeLaunchMenuButton);
         binding.selectVersionButton.setOnClickListener(v -> showVersionSelectDialog());
         DynamicAnim.applyPressScale(binding.selectVersionButton);
         binding.homeInstanceSettingsButton.setOnClickListener(v -> openInstanceSettings());
         DynamicAnim.applyPressScale(binding.homeInstanceSettingsButton);
+        DynamicAnim.applyPressScale(binding.contentViewAll);
+        DynamicAnim.applyPressScale(binding.contentWorldsRow);
+        DynamicAnim.applyPressScale(binding.contentResourcePacksRow);
+        DynamicAnim.applyPressScale(binding.contentSkinPacksRow);
+        DynamicAnim.applyPressScale(binding.miscPkgRow);
+        DynamicAnim.applyPressScale(binding.miscCurseforgeRow);
         styleHomeAccents();
+        animateHomeEntrance();
 
         FeatureSettings.init(getApplicationContext());
         showRandomTip();
+    }
+
+    private void animateHomeEntrance() {
+        if (homeEntrancePlayed) return;
+        homeEntrancePlayed = true;
+        if (!ValueAnimator.areAnimatorsEnabled()) return;
+
+        binding.getRoot().post(() -> {
+            if (binding == null || isFinishing() || isDestroyed()) return;
+            View[] cards = {
+                    binding.mainCard,
+                    binding.modCard,
+                    binding.contentMgmtCard,
+                    binding.miscCard
+            };
+            float offset = UiKit.dp(this, 12);
+            DecelerateInterpolator interpolator = new DecelerateInterpolator(1.5f);
+            for (int i = 0; i < cards.length; i++) {
+                View card = cards[i];
+                card.animate().cancel();
+                card.setAlpha(0f);
+                card.setTranslationY(offset);
+                card.animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setStartDelay(i * 45L)
+                        .setDuration(320L)
+                        .setInterpolator(interpolator)
+                        .start();
+            }
+        });
     }
 
     private void showRandomTip() {
